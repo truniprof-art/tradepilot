@@ -1,0 +1,80 @@
+import * as store from '../store.js';
+import * as sync from '../sync.js';
+import { icon } from '../ui.js';
+import { ring, bars, progressBar } from '../charts.js';
+import { esc, pct, fmtDateFull, today, wd, plural } from '../util.js';
+import { outletRow, empty } from './common.js';
+
+export function home() {
+  const d = store.dashboard();
+  const planPct = pct(d.periodDone, d.periodTotal);
+  const syncSt = sync.configured() ? sync.state() : null;
+  const hour = new Date().getHours();
+  const greet = hour < 12 ? 'Доброго ранку' : hour < 18 ? 'Доброго дня' : 'Доброго вечора';
+
+  if (!d.total) {
+    return {
+      nav: 'home',
+      html: `<div class="hero"><div class="hero-top"><div><div class="hero-date">${fmtDateFull(today())}</div><h1 class="hero-h">TradePilot</h1></div></div></div>
+      <div class="pad">${empty('Додай свої торгові точки', 'Імпортуй список з Excel/CSV або додай вручну. Цілі вже налаштовані — їх можна змінити.', `<div class="col-btns"><a class="btn primary big" href="#/import">${icon('upload')}Імпорт з Excel / CSV</a><a class="btn ghost big" href="#/new">${icon('plus')}Додати точку вручну</a><button class="btn link" data-act="demo">Завантажити демо-дані (120 точок)</button></div>`)}</div>`,
+      mount(el) {
+        el.querySelector('[data-act=demo]').onclick = async () => { await store.loadDemo(120); };
+      },
+    };
+  }
+
+  const toVisit = d.toVisit.slice(0, 6);
+  const open = d.openByGoal.filter((x) => x.open > 0).sort((a, b) => b.open - a.open);
+  const maxDay = Math.max(1, ...d.days.map((x) => x.done));
+
+  return {
+    nav: 'home',
+    html: `
+    <div class="hero">
+      <div class="hero-top">
+        <div><div class="hero-date">${fmtDateFull(today())}</div><h1 class="hero-h">${greet}!</h1></div>
+        ${syncSt ? `<a href="#/sync" class="sync-dot ${syncSt.lastError ? 'err' : syncSt.lastOk ? 'ok' : ''}" aria-label="Синхронізація">${icon('cloud')}</a>` : ''}
+      </div>
+      <div class="hero-main">
+        <div class="hero-ring">${ring(planPct, { size: 132, stroke: 13, label: planPct + '%', sub: 'план', color: '#7EE0A8', track: 'rgba(255,255,255,.14)' })}</div>
+        <div class="hero-stats">
+          <div class="hs"><b>${d.periodDone}</b><span>цілей закрито</span></div>
+          <div class="hs"><b>${d.remaining}</b><span>залишилось</span></div>
+          <div class="hs-period">${esc(d.period.label)}</div>
+        </div>
+      </div>
+    </div>
+    <div class="pad overlap">
+      <div class="tiles">
+        <a class="tile" href="#/outlets"><span class="tile-ic">${icon('store')}</span><b>${d.total}</b><span>Точок всього</span></a>
+        <a class="tile" href="#/outlets?f=today"><span class="tile-ic g">${icon('check')}</span><b>${d.visitedToday}</b><span>Відвідано сьогодні</span></a>
+        <div class="tile"><span class="tile-ic g">${icon('target')}</span><b>${d.goalsToday}</b><span>Цілей сьогодні</span></div>
+        <a class="tile" href="#/outlets?f=todo"><span class="tile-ic w">${icon('flag')}</span><b>${d.toVisit.length}</b><span>Треба відвідати</span></a>
+      </div>
+
+      <a class="btn primary big wide report-cta" href="#/report">${icon('report')}Звіт за сьогодні</a>
+
+      <section class="card">
+        <div class="card-h"><h2>Останні 7 днів</h2><span class="muted">цілей закрито</span></div>
+        ${bars(d.days.map((x) => ({ label: wd(x.d), value: x.done, highlight: x.d === today() })), { max: maxDay })}
+      </section>
+
+      <section class="card">
+        <div class="card-h"><h2>Незакриті цілі</h2><a class="link" href="#/goals">Змінити</a></div>
+        ${open.length ? open.map((x) => `<a class="goal-stat" href="#/outlets?goal=${x.goal.id}">
+            <div class="gs-top"><span>${esc(x.goal.title)}</span><b>${x.open}</b></div>
+            ${progressBar(pct(x.done, x.done + x.open))}
+            <div class="gs-sub">закрито ${x.done} з ${x.done + x.open} · ${pct(x.done, x.done + x.open)}%</div>
+          </a>`).join('') : `<div class="all-done">${icon('done_all')} Усі цілі закриті в усіх точках. Красава!</div>`}
+      </section>
+
+      <section class="card">
+        <div class="card-h"><h2>Треба відвідати</h2><a class="link" href="#/outlets?f=todo">Усі ${d.toVisit.length}</a></div>
+        ${toVisit.length ? `<div class="olist">${toVisit.map((o) => outletRow(o)).join('')}</div>` : `<div class="all-done">${icon('check')} Усі точки відвідані в цьому періоді</div>`}
+      </section>
+      <div class="foot-space"></div>
+    </div>`,
+  };
+}
+
+export const _p = plural;

@@ -1,0 +1,22 @@
+{
+  "appId": "ua.tradepilot.app",
+  "appName": "TradePilot",
+  "webDir": "www",
+  "android": {
+    "backgroundColor": "#F2F4F1",
+    "allowMixedContent": true
+  },
+  "server": {
+    "androidScheme": "https"
+  },
+  "plugins": {
+    "LocalNotifications": {
+      "smallIcon": "ic_stat_tp",
+      "iconColor": "#1F7A54"
+    },
+    "SystemBars": {
+      "insetsHandling": "css",
+      "style": "DARK"
+    }
+  }
+}
