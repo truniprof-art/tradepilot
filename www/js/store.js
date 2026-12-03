@@ -19,6 +19,7 @@ const S = {
   goals: new Map(),
   visits: new Map(),
   visitsByOutlet: new Map(),
+  tasks: new Map(),
   settings: {},
   version: 0,
   windowStart: addDays(today(), -WINDOW_DAYS),
@@ -44,6 +45,8 @@ export const DEFAULTS = {
     'Товар закінчився, треба дозамовити',
     'Конкурент зайняв полицю',
   ],
+  morningTime: '08:00',
+  morningRemind: true,
   syncUrl: '',
   syncKey: '',
   autoSync: true,
@@ -59,12 +62,14 @@ function indexVisit(v) {
 }
 
 export async function init() {
-  const [outlets, goals, visits, settings] = await Promise.all([
+  const [outlets, goals, visits, settings, tasks] = await Promise.all([
     db.getAll('outlets'),
     db.getAll('goals'),
     db.range('visits', 'date', S.windowStart),
     db.getAll('settings'),
+    db.getAll('tasks'),
   ]);
+  tasks.forEach((t) => S.tasks.set(t.id, t));
   outlets.forEach((o) => S.outlets.set(o.id, o));
   goals.forEach((g) => S.goals.set(g.id, g));
   visits.forEach(indexVisit);
@@ -470,22 +475,22 @@ export async function toggleRoute(id) {
 
 // ---------- бекап / синхронізація ----------
 export async function exportAll() {
-  const [o, g, v, s] = await Promise.all([db.getAll('outlets'), db.getAll('goals'), db.getAll('visits'), db.getAll('settings')]);
-  return { app: 'TradePilot', format: 1, exportedAt: new Date().toISOString(), outlets: o, goals: g, visits: v, settings: s.filter((x) => x.key !== 'syncState') };
+  const [o, g, v, s, t] = await Promise.all([db.getAll('outlets'), db.getAll('goals'), db.getAll('visits'), db.getAll('settings'), db.getAll('tasks')]);
+  return { app: 'TradePilot', format: 2, exportedAt: new Date().toISOString(), outlets: o, goals: g, visits: v, tasks: t, settings: s.filter((x) => x.key !== 'syncState') };
 }
 
 export async function importAll(data, { replace = true } = {}) {
   if (!data || data.app !== 'TradePilot') throw new Error('Це не файл бекапу TradePilot');
-  if (replace) await db.clearStores(['outlets', 'goals', 'visits', 'settings']);
-  await db.putMany({ outlets: data.outlets || [], goals: data.goals || [], visits: data.visits || [], settings: (data.settings || []).concat([{ key: 'initialized', value: true }]) });
-  S.outlets.clear(); S.goals.clear(); S.visits.clear(); S.visitsByOutlet.clear(); S.settings = {};
+  if (replace) await db.clearStores(['outlets', 'goals', 'visits', 'settings', 'tasks']);
+  await db.putMany({ outlets: data.outlets || [], goals: data.goals || [], visits: data.visits || [], tasks: data.tasks || [], settings: (data.settings || []).concat([{ key: 'initialized', value: true }]) });
+  S.outlets.clear(); S.goals.clear(); S.visits.clear(); S.visitsByOutlet.clear(); S.tasks.clear(); S.settings = {};
   await init();
 }
 
 // Злиття записів з сервера (last-write-wins за updatedAt)
 export async function mergeRemote(changes) {
-  const upd = { outlets: [], goals: [], visits: [] };
-  for (const store of ['outlets', 'goals', 'visits']) {
+  const upd = { outlets: [], goals: [], visits: [], tasks: [] };
+  for (const store of ['outlets', 'goals', 'visits', 'tasks']) {
     for (const r of changes[store] || []) {
       const local = store === 'visits' ? S.visits.get(r.id) || (await db.get('visits', r.id)) : S[store].get(r.id);
       if (!local || r.updatedAt > local.updatedAt) upd[store].push(r);
@@ -494,21 +499,22 @@ export async function mergeRemote(changes) {
   await db.putMany(upd);
   upd.outlets.forEach((o) => S.outlets.set(o.id, o));
   upd.goals.forEach((g) => S.goals.set(g.id, g));
+  upd.tasks.forEach((t) => S.tasks.set(t.id, t));
   upd.visits.forEach((v) => { if (v.date >= S.windowStart) indexVisit(v); });
-  const n = upd.outlets.length + upd.goals.length + upd.visits.length;
+  const n = upd.outlets.length + upd.goals.length + upd.visits.length + upd.tasks.length;
   if (n) emit('sync');
   return n;
 }
 
 export async function changedSince(ts) {
   const r = IDBKeyRange.lowerBound(ts, true);
-  const [o, g, v] = await Promise.all([db.byIndex('outlets', 'updatedAt', r), db.byIndex('goals', 'updatedAt', r), db.byIndex('visits', 'updatedAt', r)]);
-  return { outlets: o, goals: g, visits: v };
+  const [o, g, v, t] = await Promise.all([db.byIndex('outlets', 'updatedAt', r), db.byIndex('goals', 'updatedAt', r), db.byIndex('visits', 'updatedAt', r), db.byIndex('tasks', 'updatedAt', r)]);
+  return { outlets: o, goals: g, visits: v, tasks: t };
 }
 
 export async function wipeAll() {
-  await db.clearStores(['outlets', 'goals', 'visits', 'settings']);
-  S.outlets.clear(); S.goals.clear(); S.visits.clear(); S.visitsByOutlet.clear(); S.settings = {};
+  await db.clearStores(['outlets', 'goals', 'visits', 'settings', 'tasks']);
+  S.outlets.clear(); S.goals.clear(); S.visits.clear(); S.visitsByOutlet.clear(); S.tasks.clear(); S.settings = {};
   await init();
 }
 
@@ -559,6 +565,91 @@ export async function loadDemo(n = 120) {
     ou.push(o);
   }
   await db.putMany({ visits: vs, outlets: ou });
-  S.visits.clear(); S.visitsByOutlet.clear(); S.outlets.clear(); S.goals.clear();
+  S.visits.clear(); S.visitsByOutlet.clear(); S.outlets.clear(); S.goals.clear(); S.tasks.clear();
   await init();
+}
+
+// ---------- ранкові завдання (календар) ----------
+//  task {id, date, text, time, repeat:'none'|'daily'|'weekdays'|'weekly', done:{[ymd]:ts}, skip:{[ymd]:true},
+//        createdAt, updatedAt, deleted}
+//  Повторюване завдання зберігається одним записом; відмітки — окремо по кожній даті.
+export const REPEATS = { none: 'Один раз', daily: 'Щодня', weekdays: 'Пн–Пт', weekly: 'Щотижня' };
+
+const dow = (d) => { const [y, m, dd] = d.split('-').map(Number); return new Date(y, m - 1, dd).getDay(); };
+
+export function occurs(t, date) {
+  if (t.deleted || date < t.date) return false;
+  if (t.skip && t.skip[date]) return false;
+  switch (t.repeat || 'none') {
+    case 'daily': return true;
+    case 'weekdays': { const w = dow(date); return w >= 1 && w <= 5; }
+    case 'weekly': return dow(date) === dow(t.date);
+    default: return t.date === date;
+  }
+}
+export const taskDone = (t, date) => !!(t.done && t.done[date]);
+const byTime = (a, b) => (a.time || '99:99').localeCompare(b.time || '99:99') || a.createdAt - b.createdAt;
+
+export const allTasks = () => [...S.tasks.values()].filter((t) => !t.deleted);
+export const tasksFor = (date) => allTasks().filter((t) => occurs(t, date)).sort(byTime);
+
+// Невиконані одноразові завдання з минулих днів (за 60 днів)
+export function overdueTasks(date = today()) {
+  const from = addDays(date, -60);
+  return allTasks().filter((t) => (t.repeat || 'none') === 'none' && t.date < date && t.date >= from && !taskDone(t, t.date)).sort((a, b) => a.date.localeCompare(b.date) || byTime(a, b));
+}
+
+// Що треба закрити зранку, щоб розпочати день
+export function morningList(date = today()) {
+  return [...overdueTasks(date).map((t) => ({ t, date: t.date, overdue: true })), ...tasksFor(date).map((t) => ({ t, date, overdue: false }))];
+}
+export const morningPending = (date = today()) => morningList(date).filter((x) => !taskDone(x.t, x.date)).length;
+export const dayStarted = (date = today()) => setting('dayStarted') === date;
+export const startDay = (date = today()) => setSetting('dayStarted', date);
+
+async function putTask(t) {
+  stamp(t);
+  await db.put('tasks', t);
+  S.tasks.set(t.id, t);
+  emit('tasks');
+  return t;
+}
+
+export function saveTask(data) {
+  const now = Date.now();
+  const cur = data.id && S.tasks.get(data.id);
+  const t = cur ? { ...cur, ...data } : { id: uid(), date: today(), text: '', time: '', repeat: 'none', done: {}, skip: {}, createdAt: now, deleted: false, ...data };
+  return putTask(t);
+}
+export const deleteTask = (id) => S.tasks.get(id) && putTask({ ...S.tasks.get(id), deleted: true });
+export const restoreTask = (id) => S.tasks.get(id) && putTask({ ...S.tasks.get(id), deleted: false });
+
+export function toggleTask(id, date) {
+  const t = S.tasks.get(id);
+  if (!t) return;
+  const done = { ...(t.done || {}) };
+  if (done[date]) delete done[date]; else done[date] = Date.now();
+  return putTask({ ...t, done });
+}
+
+// «На завтра»: одноразове переноситься, повторюване пропускає лише цей день і створює копію на завтра
+export async function postponeTask(id, date) {
+  const t = S.tasks.get(id);
+  if (!t) return;
+  const tomorrow = addDays(today(), 1);
+  if ((t.repeat || 'none') === 'none') return putTask({ ...t, date: tomorrow });
+  await putTask({ ...t, skip: { ...(t.skip || {}), [date]: true } });
+  return saveTask({ text: t.text, time: t.time, date: tomorrow, repeat: 'none' });
+}
+
+// Кількість завдань по днях місяця (для крапок у календарі)
+export function monthTaskMap(fromDate, toDate) {
+  const m = {};
+  const list = allTasks();
+  for (let d = fromDate; d <= toDate; d = addDays(d, 1)) {
+    let n = 0, done = 0;
+    for (const t of list) if (occurs(t, d)) { n++; if (taskDone(t, d)) done++; }
+    if (n) m[d] = { n, done };
+  }
+  return m;
 }

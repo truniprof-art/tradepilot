@@ -11,6 +11,15 @@ Android-застосунок для торгового агента: точки,
 
 Нова версія ставиться **поверх старої** — дані не стираються (APK завжди підписаний одним ключем).
 
+## Ранкові завдання
+
+Ще → **Ранкові завдання**: календар, де на будь-який день записуєш справи (з часом і повтором:
+один раз / щодня / Пн–Пт / щотижня). При першому відкритті програми за день з'являється ранковий екран
+зі списком справ на сьогодні та невиконаних з минулих днів. Поки все не відмічено (або не перенесено
+кнопкою «На завтра»), кнопка «Розпочати день» не з'являється і далі в програму не пускає.
+Кнопка «Назад» цей екран не закриває. Якщо на день справ нема, екран не показується.
+Вранці приходить нагадування з кількістю справ (час — у Налаштуваннях).
+
 ## Як збирається APK
 
 Будь-який push у гілку `main` запускає GitHub Actions (`.github/workflows/build-apk.yml`):
@@ -35,6 +44,7 @@ Node 24 → `npx cap sync android` → Gradle `assembleRelease` → реліз `
 outlet { id, code, name, address, phone, contact, note, problem, nextDate, nextTime, remind, lastVisit, updatedAt, deleted }
 goal   { id, title, order, updatedAt, deleted }
 visit  { id, outletId, date, visitedAt, goals:[{g, t, d}], comment, problem, nextDate, nextTime, updatedAt, deleted }
+task   { id, date, text, time, repeat, done:{дата:час}, skip:{дата:true}, updatedAt, deleted }
 ```
 
 * **Візит зберігає знімок цілей** (`t` — назва цілі на момент візиту, `d` — час виконання).

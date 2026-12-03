@@ -21,6 +21,7 @@ export function moreView() {
     <div class="pad">
       ${days == null || days > 7 ? `<a class="warn-box" href="#/backup">${icon('warn')}<span>${days == null ? 'Ти ще жодного разу не зберігав бекап у файл.' : `Останній бекап у файл був ${days} ${plural(days, 'день', 'дні', 'днів')} тому.`} Збережи — це 2 натискання.</span></a>` : ''}
       <div class="mgroup">
+        ${item('#/tasks', 'cal', 'Ранкові завдання', 'Календар справ на кожен день')}
         ${item('#/goals', 'target', 'Цілі', `${store.goals().length} ${plural(store.goals().length, 'ціль', 'цілі', 'цілей')} для всіх точок`)}
         ${item('#/report', 'report', 'Звіт дня', 'Копіювати, Excel, PDF')}
       </div>
@@ -299,6 +300,8 @@ export function settingsView() {
         <label class="lbl"><span>Нагадувати про візит за, хв</span><input class="input" id="rb" type="number" min="0" max="600" value="${s('remindBefore')}" inputmode="numeric"></label>
         <div class="toggle-row"><span>${icon('bell')}Нагадування про звіт наприкінці дня</span><label class="switch"><input type="checkbox" id="rr" ${s('reportRemind') ? 'checked' : ''}><i></i></label></div>
         <label class="lbl"><span>Час звіту</span><input class="input" id="rt" type="time" value="${s('reportTime')}"></label>
+        <div class="toggle-row"><span>${icon('bell')}Ранкове нагадування про завдання</span><label class="switch"><input type="checkbox" id="mr" ${s('morningRemind') ? 'checked' : ''}><i></i></label></div>
+        <label class="lbl"><span>Час ранкового нагадування</span><input class="input" id="mt" type="time" value="${s('morningTime')}"></label>
         <button class="btn ghost wide" data-act="perm">${icon('bell')}Дозволити сповіщення</button>
         ${native.isNative ? '' : '<p class="muted small">У браузері нагадування спрацьовують, лише поки застосунок відкритий. В APK — завжди, навіть коли закритий.</p>'}
       </section>
@@ -319,6 +322,8 @@ export function settingsView() {
         await store.setSetting('remindBefore', Math.max(0, +v('rb').value || 0));
         await store.setSetting('reportRemind', v('rr').checked);
         await store.setSetting('reportTime', v('rt').value || '18:00');
+        await store.setSetting('morningRemind', v('mr').checked);
+        await store.setSetting('morningTime', v('mt').value || '08:00');
         await store.setSetting('phrases', v('ph').value.split('\n').map((x) => x.trim()).filter(Boolean));
         if (v('rr').checked) await native.notifPermission(true);
         await native.rescheduleAll();

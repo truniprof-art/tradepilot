@@ -41,7 +41,7 @@ export async function syncNow() {
       st.lastOk = Date.now();
       st.lastError = '';
       await store.setSetting('syncState', st);
-      return { sent: changes.outlets.length + changes.goals.length + changes.visits.length, applied };
+      return { sent: changes.outlets.length + changes.goals.length + changes.visits.length + changes.tasks.length, applied };
     } catch (e) {
       st.lastError = e.name === 'AbortError' ? 'Сервер не відповідає' : e.message || String(e);
       await store.setSetting('syncState', st);

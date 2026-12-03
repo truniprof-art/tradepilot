@@ -9,6 +9,7 @@ import { outletsView } from './views/outlets.js';
 import { outletView, outletForm, visitView } from './views/outlet.js';
 import { planView } from './views/plan.js';
 import { statsView } from './views/stats.js';
+import { tasksView, checkGate, gateOpen, renderGate } from './views/tasks.js';
 import { moreView, goalsView, reportView, importView, backupView, syncView, settingsView } from './views/more.js';
 
 const routes = [
@@ -22,6 +23,7 @@ const routes = [
   [/^\/stats$/, statsView],
   [/^\/more$/, moreView],
   [/^\/goals$/, goalsView],
+  [/^\/tasks$/, tasksView],
   [/^\/report$/, reportView],
   [/^\/import$/, importView],
   [/^\/backup$/, backupView],
@@ -100,6 +102,7 @@ function goBack() {
 
 function onAndroidBack(exit) {
   if (closeTopSheet()) return;
+  if (gateOpen()) return exit(); // ранковий екран не закривається кнопкою «Назад»
   const p = parse().path;
   if (p === '/' || p === '') return exit();
   if (TAB_ROOTS.includes(p)) return location.replace('#/');
@@ -108,8 +111,9 @@ function onAndroidBack(exit) {
 
 let reschedTimer;
 store.onChange((what) => {
+  if (gateOpen() && (what === 'tasks' || what === 'sync')) renderGate();
   scheduleRender();
-  if (what === 'outlets' || what === 'settings' || what === 'sync' || what === 'init') {
+  if (what === 'outlets' || what === 'settings' || what === 'sync' || what === 'init' || what === 'tasks') {
     clearTimeout(reschedTimer);
     reschedTimer = setTimeout(() => native.rescheduleAll(), 1500);
   }
@@ -118,6 +122,7 @@ store.onChange((what) => {
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState !== 'visible') return;
   if (today() !== lastDay) { lastDay = today(); store.refresh(); store.autoBackup().catch(() => {}); }
+  checkGate();
 });
 
 async function boot() {
@@ -128,6 +133,7 @@ async function boot() {
     return;
   }
   render();
+  checkGate();
   document.getElementById('splash')?.classList.add('hide');
   setTimeout(() => document.getElementById('splash')?.remove(), 500);
   native.initNative({ onBack: onAndroidBack });

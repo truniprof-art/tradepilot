@@ -52,6 +52,7 @@ export function home() {
         <a class="tile" href="#/outlets?f=todo"><span class="tile-ic w">${icon('flag')}</span><b>${d.toVisit.length}</b><span>Треба відвідати</span></a>
       </div>
 
+      ${tasksCard()}
       <a class="btn primary big wide report-cta" href="#/report">${icon('report')}Звіт за сьогодні</a>
 
       <section class="card">
@@ -75,6 +76,14 @@ export function home() {
       <div class="foot-space"></div>
     </div>`,
   };
+}
+
+function tasksCard() {
+  const t = today();
+  const list = store.tasksFor(t);
+  if (!list.length) return `<a class="task-mini" href="#/tasks">${icon('cal')}<span>Ранкові завдання: на сьогодні нема</span><b>Додати</b></a>`;
+  const done = list.filter((x) => store.taskDone(x, t)).length;
+  return `<a class="task-mini${done === list.length ? ' ok' : ''}" href="#/tasks">${icon('cal')}<span>Ранкові завдання: <b>${done}/${list.length}</b></span><b>Календар</b></a>`;
 }
 
 export const _p = plural;

@@ -1,6 +1,6 @@
 // IndexedDB — основне надійне сховище. Жодного localStorage для даних.
 const DB_NAME = 'tradepilot';
-const DB_VERSION = 1;
+const DB_VERSION = 2;
 let dbp;
 
 export function openDB() {
@@ -21,6 +21,10 @@ export function openDB() {
         const s = db.createObjectStore('visits', { keyPath: 'id' });
         s.createIndex('outletId', 'outletId');
         s.createIndex('date', 'date');
+        s.createIndex('updatedAt', 'updatedAt');
+      }
+      if (!db.objectStoreNames.contains('tasks')) {
+        const s = db.createObjectStore('tasks', { keyPath: 'id' });
         s.createIndex('updatedAt', 'updatedAt');
       }
       if (!db.objectStoreNames.contains('settings')) db.createObjectStore('settings', { keyPath: 'key' });

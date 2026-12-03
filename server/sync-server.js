@@ -11,15 +11,16 @@ const path = require('path');
 const PORT = Number(process.env.PORT || 8787);
 const KEY = process.env.SYNC_KEY;
 const FILE = process.env.DATA_FILE || path.join(__dirname, 'data.json');
-const STORES = ['outlets', 'goals', 'visits'];
+const STORES = ['outlets', 'goals', 'visits', 'tasks'];
 
 if (!KEY || KEY.length < 8) {
   console.error('Задай SYNC_KEY (мінімум 8 символів): SYNC_KEY=... node sync-server.js');
   process.exit(1);
 }
 
-let db = { seq: 0, outlets: {}, goals: {}, visits: {} };
+let db = { seq: 0, outlets: {}, goals: {}, visits: {}, tasks: {} };
 try { db = JSON.parse(fs.readFileSync(FILE, 'utf8')); } catch { /* новий файл */ }
+for (const s of STORES) db[s] = db[s] || {};
 
 let saveTimer = null;
 function save() {
