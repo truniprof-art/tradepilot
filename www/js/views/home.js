@@ -7,7 +7,8 @@ import { outletRow, empty } from './common.js';
 
 export function home() {
   const d = store.dashboard();
-  const planPct = pct(d.periodDone, d.periodTotal);
+  const mp = store.monthPlan();
+  const planPct = mp.hasTargets ? mp.pct : pct(d.periodDone, d.periodTotal);
   const syncSt = sync.configured() ? sync.state() : null;
   const hour = new Date().getHours();
   const greet = hour < 12 ? 'Доброго ранку' : hour < 18 ? 'Доброго дня' : 'Доброго вечора';
@@ -37,15 +38,20 @@ export function home() {
       </div>
       <div class="hero-main">
         <div class="hero-ring">${ring(planPct, { size: 132, stroke: 13, label: planPct + '%', sub: 'план', color: '#7EE0A8', track: 'rgba(255,255,255,.14)' })}</div>
-        <div class="hero-stats">
+        ${mp.hasTargets ? `<div class="hero-stats">
+          <div class="hs"><b>${mp.totalDone}<small> / ${mp.totalTarget}</small></b><span>закрито по плану</span></div>
+          <div class="hs"><b>${mp.isWorkday ? `${mp.doneTodayNorm}<small> / ${mp.normToday}</small>` : '—'}</b><span>${mp.isWorkday ? 'норма на сьогодні' : 'сьогодні вихідний'}</span></div>
+          <div class="hs-period">${esc(mp.monthLabel)} · ${mp.workdaysLeft} ${plural(mp.workdaysLeft, 'робочий день', 'робочі дні', 'робочих днів')}</div>
+        </div>` : `<div class="hero-stats">
           <div class="hs"><b>${d.periodDone}</b><span>цілей закрито</span></div>
           <div class="hs"><b>${d.remaining}</b><span>залишилось</span></div>
           <div class="hs-period">${esc(d.period.label)}</div>
-        </div>
+        </div>`}
       </div>
     </div>
     <div class="pad overlap">
-      <div class="tiles">
+      ${planCard(mp)}
+      <div class="tiles" style="margin-top:12px">
         <a class="tile" href="#/outlets"><span class="tile-ic">${icon('store')}</span><b>${d.total}</b><span>Точок всього</span></a>
         <a class="tile" href="#/outlets?f=today"><span class="tile-ic g">${icon('check')}</span><b>${d.visitedToday}</b><span>Відвідано сьогодні</span></a>
         <div class="tile"><span class="tile-ic g">${icon('target')}</span><b>${d.goalsToday}</b><span>Цілей сьогодні</span></div>
@@ -76,6 +82,28 @@ export function home() {
       <div class="foot-space"></div>
     </div>`,
   };
+}
+
+function planCard(mp) {
+  if (!mp.hasTargets) return `<a class="task-mini" href="#/goals">${icon('target')}<span>Задай план по цілях: «Carlsberg — 50 точок на місяць»</span><b>Задати</b></a>`;
+  const rows = mp.rows.filter((r) => r.target).sort((a, b) => (a.complete - b.complete) || (b.norm - b.doneToday) - (a.norm - a.doneToday));
+  const noT = mp.rows.filter((r) => !r.target);
+  return `<section class="card plan-card">
+    <div class="card-h"><h2>План місяця</h2><span class="muted">${mp.workdaysLeft} роб. дн.${mp.buffer ? ` · запас ${mp.buffer}` : ''}</span></div>
+    ${rows.map((r) => {
+      const st = r.complete ? 'done' : !mp.isWorkday ? 'off' : r.doneToday >= r.norm ? 'ok' : r.doneToday > 0 ? 'mid' : 'todo';
+      const paceT = r.complete ? '' : r.pace > 0 ? `<span class="pace up">+${r.pace} до графіка</span>` : r.pace < 0 ? `<span class="pace down">${r.pace} від графіка</span>` : '<span class="pace">по графіку</span>';
+      return `<a class="prow" href="#/outlets?goal=${r.goal.id}">
+        <div class="prow-top"><span class="prow-t">${esc(r.goal.title)}</span><b>${r.done}<small>/${r.target}</small></b></div>
+        ${progressBar(r.pct, r.pace < 0 && !r.complete ? 'low' : '')}
+        <div class="prow-sub">
+          ${r.complete ? `<span class="norm done">${icon('check')}План виконано</span>` : mp.isWorkday ? `<span class="norm ${st}">Сьогодні: ${r.doneToday} з ${r.norm}</span>` : `<span class="norm off">Вихідний · ще ${r.remain}</span>`}
+          ${paceT}
+        </div>
+      </a>`;
+    }).join('')}
+    ${noT.length ? `<div class="muted small" style="margin-top:8px">Без плану: ${noT.map((r) => `${esc(r.goal.title)} (${r.done})`).join(', ')}</div>` : ''}
+  </section>`;
 }
 
 function tasksCard() {

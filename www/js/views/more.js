@@ -55,9 +55,11 @@ export function goalsView() {
         ${gs.length ? gs.map((g, i) => `<div class="grow" data-id="${g.id}">
           <span class="gnum">${i + 1}</span>
           <button class="gtitle" data-edit>${esc(g.title)}</button>
+          <button class="gtarget${+g.target > 0 ? ' on' : ''}" data-target aria-label="План на місяць">${+g.target > 0 ? g.target : 'план'}</button>
           <div class="gbtns"><button class="icon-btn sm" data-up ${i === 0 ? 'disabled' : ''} aria-label="Вгору">${icon('up')}</button><button class="icon-btn sm" data-down ${i === gs.length - 1 ? 'disabled' : ''} aria-label="Вниз">${icon('down')}</button><button class="icon-btn sm" data-del aria-label="Видалити">${icon('trash')}</button></div>
         </div>`).join('') : '<p class="muted">Цілей ще немає</p>'}
       </div>
+      <p class="muted small"><b>План</b> — у скількох точках закрити ціль за місяць. Програма рахує, скільки треба закривати щодня (тільки Пн–Пт), щоб вийти на план із запасом.</p>
       <p class="muted small">Зміни діють на поточні та майбутні візити. Історія минулих візитів не змінюється — там збережено назви цілей на момент візиту.</p>
     </div>`,
     mount(el) {
@@ -76,6 +78,13 @@ export function goalsView() {
         r.querySelector('[data-edit]').onclick = async () => {
           const t = await promptBox('Редагувати ціль', g.title);
           if (t) await store.saveGoal({ id, title: t });
+        };
+        r.querySelector('[data-target]').onclick = async () => {
+          const v = await promptBox(`План на місяць: у скількох точках закрити «${g.title}»?`, +g.target > 0 ? String(g.target) : '', { placeholder: 'Напр. 50 (порожньо — без плану)' });
+          if (v === null) return;
+          const n = parseInt(v, 10);
+          await store.saveGoal({ id, target: n > 0 ? n : 0 });
+          toast(n > 0 ? `План: ${n} точок на місяць` : 'План прибрано');
         };
         r.querySelector('[data-up]').onclick = () => store.moveGoal(id, -1);
         r.querySelector('[data-down]').onclick = () => store.moveGoal(id, 1);
@@ -121,6 +130,8 @@ export function reportView({ query }) {
           <button class="btn ghost" data-act="xlsx">${icon('file')}Excel</button>
           <button class="btn ghost" data-act="pdf">${icon('file')}PDF</button>
         </div>
+        ${r.plan && r.plan.hasTargets ? `<section class="card"><div class="card-h"><h2>План місяця · ${r.plan.pct}%</h2><span class="muted">${r.plan.workdaysLeft} роб. дн.</span></div>
+          ${r.plan.rows.filter((x) => x.target).map((x) => `<div class="kv"><span>${esc(x.goal.title)}<small> · ${x.complete ? 'виконано' : `ще ${x.remain}, норма ${x.norm}/день`}</small></span><b>${x.done}/${x.target}</b></div>`).join('')}</section>` : ''}
         ${r.rows.length ? `<section class="card"><div class="card-h"><h2>Відвідані точки</h2><span class="count">${r.rows.length}</span></div>
           ${r.rows.map((x) => `<a class="rep-row" href="#/v/${x.v.id}"><div><b>${esc(x.o.name)}</b>${x.undone.length ? `<small class="bad-t">✗ ${esc(x.undone.join(', '))}</small>` : '<small class="ok-t">усі цілі ✓</small>'}${x.v.comment ? `<small>💬 ${esc(x.v.comment)}</small>` : ''}</div><span class="rp ${x.pct === 100 ? 'ok' : x.pct < 50 ? 'low' : ''}">${x.pct}%</span></a>`).join('')}</section>` : `<section class="card">${empty('У цей день візитів не було')}</section>`}
         ${r.missByGoal.length ? `<section class="card"><div class="card-h"><h2>Невиконані цілі</h2></div>${r.missByGoal.map(([t, n]) => `<div class="kv"><span>${esc(t)}</span><b>${n}</b></div>`).join('')}</section>` : ''}
@@ -293,6 +304,7 @@ export function settingsView() {
         <div class="card-h"><h2>План</h2></div>
         <label class="lbl"><span>Період плану (усі цілі в усіх точках за…)</span>
           <select class="input" id="pt"><option value="month" ${s('periodType') === 'month' ? 'selected' : ''}>Місяць</option><option value="week" ${s('periodType') === 'week' ? 'selected' : ''}>Тиждень</option></select></label>
+        <label class="lbl"><span>Запас до кінця місяця, робочих днів (план закривається раніше)</span><input class="input" id="pb" type="number" min="0" max="10" value="${s('planBuffer')}" inputmode="numeric"></label>
         <label class="lbl"><span>«Давно не відвідувана» після, днів</span><input class="input" id="sd" type="number" min="1" max="120" value="${s('staleDays')}" inputmode="numeric"></label>
       </section>
       <section class="card">
@@ -319,6 +331,7 @@ export function settingsView() {
         const v = (id) => el.querySelector('#' + id);
         await store.setSetting('periodType', v('pt').value);
         await store.setSetting('staleDays', Math.max(1, +v('sd').value || 14));
+        await store.setSetting('planBuffer', Math.max(0, Math.min(10, parseInt(v('pb').value, 10) || 0)));
         await store.setSetting('remindBefore', Math.max(0, +v('rb').value || 0));
         await store.setSetting('reportRemind', v('rr').checked);
         await store.setSetting('reportTime', v('rt').value || '18:00');

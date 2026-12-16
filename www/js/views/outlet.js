@@ -105,7 +105,9 @@ export function outletView({ params }) {
           const r = await store.toggleGoal(id, b.dataset.goal);
           if (!r.done && r.fromDate && r.fromDate !== today()) toast(`Відмітку знято з візиту ${fmtDateShort(r.fromDate)}`);
           const prog2 = store.outletProgress(id);
+          const pr = store.monthPlan().rows.find((x) => x.goal.id === b.dataset.goal && x.target);
           if (r.done && prog2.done === prog2.total) toast('Усі цілі в точці закриті 🔥', { type: 'ok' });
+          else if (r.done && pr) toast(pr.complete ? `${pr.goal.title}: план ${pr.target} виконано!` : `${pr.goal.title}: ${pr.done}/${pr.target} · сьогодні ${pr.doneToday} з ${pr.norm}`, { type: 'ok' });
         };
       });
       const act = (n, fn) => { const b = el.querySelector(`[data-act=${n}]`); if (b) b.onclick = fn; };

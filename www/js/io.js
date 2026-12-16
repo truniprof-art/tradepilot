@@ -122,6 +122,7 @@ export async function buildReport(date = today()) {
     notVisitedPeriod: dash.toVisit.filter((o) => !visitedIds.has(o.id)).length,
     missByGoal: [...missByGoal.entries()].sort((a, b) => b[1] - a[1]),
     comments, periodPct: pct(dash.periodDone, dash.periodTotal), period: dash.period,
+    plan: date === today() ? store.monthPlan() : null,
   };
 }
 
@@ -131,7 +132,10 @@ export function reportText(r) {
   L.push('');
   L.push(`🏪 Відвідано точок: ${r.visitedCount} з ${r.totalOutlets}`);
   L.push(`✅ Виконано цілей: ${r.done} з ${r.total} (${r.pct}%)`);
-  L.push(`📈 План періоду (${r.period.label}): ${r.periodPct}%`);
+  if (r.plan && r.plan.hasTargets) {
+    L.push(`📈 План місяця: ${r.plan.totalDone} з ${r.plan.totalTarget} (${r.plan.pct}%), залишилось ${r.plan.workdaysLeft} роб. дн.`);
+    r.plan.rows.filter((x) => x.target).forEach((x) => L.push(`   • ${x.goal.title}: ${x.done}/${x.target}${x.complete ? ' ✓' : ` — ще ${x.remain}, сьогодні ${x.doneToday} з ${x.norm}`}`));
+  } else L.push(`📈 План періоду (${r.period.label}): ${r.periodPct}%`);
   if (r.rows.length) {
     L.push('', '— Відвідані точки —');
     r.rows.forEach((x, i) => L.push(`${i + 1}. ${x.o.name}${x.o.code ? ' [' + x.o.code + ']' : ''} — ${x.done}/${x.total} (${x.pct}%)${x.undone.length ? '\n   ✗ ' + x.undone.join('; ') : ''}`));

@@ -45,6 +45,7 @@ export const DEFAULTS = {
     'Товар закінчився, треба дозамовити',
     'Конкурент зайняв полицю',
   ],
+  planBuffer: 2, // запас робочих днів: план закривається на N днів раніше кінця місяця
   morningTime: '08:00',
   morningRemind: true,
   syncUrl: '',
@@ -652,4 +653,65 @@ export function monthTaskMap(fromDate, toDate) {
     if (n) m[d] = { n, done };
   }
   return m;
+}
+
+// ---------- місячний план по цілях ----------
+//  goal.target — у скількох точках ціль треба закрити за місяць. Рахуємо унікальні точки.
+//  Робочі дні — лише Пн–Пт.
+const isWorkday = (d) => { const w = dow(d); return w >= 1 && w <= 5; };
+export function workdays(from, to) {
+  let n = 0;
+  for (let d = from; d <= to; d = addDays(d, 1)) if (isWorkday(d)) n++;
+  return n;
+}
+
+export function monthPlan() {
+  return memo('plan', () => {
+    const t = today();
+    const ms = monthStart(t), me = monthEnd(t);
+    const gs = goals();
+    const done = new Map(gs.map((g) => [g.id, new Set()]));
+    const doneToday = new Map(gs.map((g) => [g.id, new Set()]));
+    for (const v of visitsInRange(ms, t)) {
+      for (const x of v.goals) {
+        if (!x.d || !done.has(x.g)) continue;
+        done.get(x.g).add(v.outletId);
+      }
+    }
+    // закрито саме сьогодні (і не було закрито раніше цього місяця в цій точці)
+    const before = new Map(gs.map((g) => [g.id, new Set()]));
+    for (const v of visitsInRange(ms, addDays(t, -1))) for (const x of v.goals) if (x.d && before.has(x.g)) before.get(x.g).add(v.outletId);
+    for (const v of visitsInRange(t, t)) for (const x of v.goals) if (x.d && doneToday.has(x.g) && !before.get(x.g).has(v.outletId)) doneToday.get(x.g).add(v.outletId);
+
+    const work = isWorkday(t);
+    const total = workdays(ms, me);
+    const passed = workdays(ms, addDays(t, -1));
+    const left = workdays(t, me); // включно з сьогодні, якщо будній
+    const buffer = Math.max(0, +setting('planBuffer') || 0);
+    const eff = left > buffer ? left - buffer : Math.max(left, 1);
+    let tTarget = 0, tDone = 0, tNorm = 0, tToday = 0;
+    const rows = gs.map((g) => {
+      const target = +g.target > 0 ? +g.target : 0;
+      const d = done.get(g.id).size;
+      const dt = doneToday.get(g.id).size;
+      const dBefore = d - dt;
+      const remain = Math.max(0, target - d);
+      const norm = target && work && left ? Math.ceil(Math.max(0, target - dBefore) / eff) : 0;
+      const expected = target ? Math.round((target * passed) / Math.max(1, total)) : 0;
+      if (target) { tTarget += target; tDone += Math.min(d, target); tNorm += norm; tToday += Math.min(dt, norm); }
+      return {
+        goal: g, target, done: d, doneToday: dt, remain, norm,
+        pct: target ? Math.min(100, Math.round((d / target) * 100)) : 0,
+        pace: target ? dBefore - expected : 0, // >0 — випереджаєш графік, <0 — відстаєш
+        complete: target > 0 && d >= target,
+      };
+    });
+    return {
+      rows, hasTargets: tTarget > 0, totalTarget: tTarget, totalDone: tDone,
+      pct: tTarget ? Math.round((tDone / tTarget) * 100) : 0,
+      normToday: tNorm, doneTodayNorm: tToday,
+      workdaysTotal: total, workdaysPassed: passed, workdaysLeft: left, buffer, isWorkday: work,
+      monthLabel: `${monthName(t)} ${t.slice(0, 4)}`,
+    };
+  });
 }

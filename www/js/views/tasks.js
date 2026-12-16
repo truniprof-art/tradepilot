@@ -148,6 +148,7 @@ export function renderGate() {
       <div class="gate-prog"><div class="pbar"><i style="width:${items.length ? (done / items.length) * 100 : 100}%"></i></div><span>${done} з ${items.length}</span></div>
     </div>
     <div class="gate-body">
+      ${gateNorms()}
       <div class="goals" id="gl">${items.map((x) => taskRow(x.t, x.date, { gate: true, overdue: x.overdue })).join('')}</div>
       <p class="muted small center gate-hint">${pending ? `Залишилось ${pending} ${plural(pending, 'завдання', 'завдання', 'завдань')}. Відміть усе або перенеси на завтра — тоді відкриється робота.` : 'Усе зроблено. Погнали!'}</p>
     </div>
@@ -162,6 +163,14 @@ export function renderGate() {
     await store.startDay(t);
     closeGate();
   };
+}
+
+function gateNorms() {
+  const mp = store.monthPlan();
+  if (!mp.hasTargets || !mp.isWorkday) return '';
+  const rows = mp.rows.filter((r) => r.target && !r.complete && r.norm > 0);
+  if (!rows.length) return '';
+  return `<div class="gate-norms"><div class="gn-h">Норма на сьогодні · план ${mp.pct}%</div>${rows.map((r) => `<div class="gn"><span>${esc(r.goal.title)}</span><b>${r.norm}</b></div>`).join('')}</div>`;
 }
 
 export function closeGate() {

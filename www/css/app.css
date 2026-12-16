@@ -454,3 +454,31 @@ body.no-nav .toast { bottom: calc(var(--sab) + 16px); }
 body.gated { overflow: hidden; }
 body.gated .bnav, body.gated .fab { visibility: hidden; }
 body.gated .toast { bottom: calc(var(--sab) + 84px); }
+
+/* місячний план */
+.hs b small { font-size: 16px; opacity: .65; font-weight: 600; }
+.prow { display: block; padding: 10px 0; border-bottom: 1px solid var(--line); }
+.prow:last-of-type { border-bottom: 0; }
+.prow-top { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; margin-bottom: 6px; }
+.prow-t { font-size: 15px; font-weight: 600; }
+.prow-top b { font-size: 18px; }
+.prow-top b small { font-size: 13px; color: var(--muted); font-weight: 600; }
+.prow-sub { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 6px; flex-wrap: wrap; }
+.norm { display: inline-flex; align-items: center; gap: 4px; font-size: 12.5px; font-weight: 700; padding: 4px 9px; border-radius: 99px; }
+.norm .ic { width: 14px; height: 14px; stroke-width: 2.6; }
+.norm.todo { background: #FBE4E0; color: var(--bad); }
+.norm.mid { background: #FBF0DC; color: #A86F07; }
+.norm.ok, .norm.done { background: #DDF2E6; color: var(--accent); }
+.norm.off { background: var(--soft); color: var(--muted); }
+.pace { font-size: 12px; color: var(--muted); font-weight: 600; }
+.pace.up { color: var(--accent); }
+.pace.down { color: var(--bad); }
+.gtarget { flex: none; min-width: 52px; height: 36px; padding: 0 10px; border-radius: 11px; background: var(--soft); color: var(--muted); font-size: 13px; font-weight: 700; }
+.gtarget.on { background: #E2F4EA; color: var(--accent); font-size: 15px; }
+.gate-norms { background: #fff; border-radius: 16px; padding: 12px 14px; box-shadow: var(--sh); margin-bottom: 12px; }
+.gn-h { font-size: 13px; font-weight: 700; color: var(--muted); margin-bottom: 6px; }
+.gn { display: flex; justify-content: space-between; padding: 6px 0; font-size: 15px; border-bottom: 1px solid var(--line); }
+.gn:last-child { border-bottom: 0; }
+.gn b { color: var(--accent); font-size: 17px; }
+
+.overlap > .plan-card:first-child, .overlap > .task-mini:first-child { margin-top: 0; }
