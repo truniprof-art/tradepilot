@@ -3,7 +3,7 @@
   "appName": "TradePilot",
   "webDir": "www",
   "android": {
-    "backgroundColor": "#F2F4F1",
+    "backgroundColor": "#000000",
     "allowMixedContent": true
   },
   "server": {
@@ -12,7 +12,7 @@
   "plugins": {
     "LocalNotifications": {
       "smallIcon": "ic_stat_tp",
-      "iconColor": "#1F7A54"
+      "iconColor": "#FFB52E"
     },
     "SystemBars": {
       "insetsHandling": "css",

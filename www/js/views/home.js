@@ -1,7 +1,7 @@
 import * as store from '../store.js';
 import * as sync from '../sync.js';
 import { icon } from '../ui.js';
-import { ring, bars, progressBar } from '../charts.js';
+import { gauge, bars, progressBar } from '../charts.js';
 import { esc, pct, fmtDateFull, today, wd, plural } from '../util.js';
 import { outletRow, empty } from './common.js';
 
@@ -36,18 +36,14 @@ export function home() {
         <div><div class="hero-date">${fmtDateFull(today())}</div><h1 class="hero-h">${greet}!</h1></div>
         ${syncSt ? `<a href="#/sync" class="sync-dot ${syncSt.lastError ? 'err' : syncSt.lastOk ? 'ok' : ''}" aria-label="Синхронізація">${icon('cloud')}</a>` : ''}
       </div>
-      <div class="hero-main">
-        <div class="hero-ring">${ring(planPct, { size: 132, stroke: 13, label: planPct + '%', sub: 'план', color: '#7EE0A8', track: 'rgba(255,255,255,.14)' })}</div>
-        ${mp.hasTargets ? `<div class="hero-stats">
-          <div class="hs"><b>${mp.totalDone}<small> / ${mp.totalTarget}</small></b><span>закрито по плану</span></div>
-          <div class="hs"><b>${mp.isWorkday ? `${mp.doneTodayNorm}<small> / ${mp.normToday}</small>` : '—'}</b><span>${mp.isWorkday ? 'норма на сьогодні' : 'сьогодні вихідний'}</span></div>
-          <div class="hs-period">${esc(mp.monthLabel)} · ${mp.workdaysLeft} ${plural(mp.workdaysLeft, 'робочий день', 'робочі дні', 'робочих днів')}</div>
-        </div>` : `<div class="hero-stats">
-          <div class="hs"><b>${d.periodDone}</b><span>цілей закрито</span></div>
-          <div class="hs"><b>${d.remaining}</b><span>залишилось</span></div>
-          <div class="hs-period">${esc(d.period.label)}</div>
-        </div>`}
-      </div>
+      <div class="hero-gauge">${gauge(planPct, { sub: mp.hasTargets ? `${mp.monthLabel} · ${mp.workdaysLeft} ${plural(mp.workdaysLeft, 'робочий день', 'робочі дні', 'робочих днів')}` : d.period.label })}</div>
+      ${mp.hasTargets ? `<div class="hero-stats">
+        <div class="hs"><b>${mp.totalDone}<small> / ${mp.totalTarget}</small></b><span>закрито по плану</span></div>
+        <div class="hs"><b>${mp.isWorkday ? `${mp.doneTodayNorm}<small> / ${mp.normToday}</small>` : '—'}</b><span>${mp.isWorkday ? 'норма на сьогодні' : 'сьогодні вихідний'}</span></div>
+      </div>` : `<div class="hero-stats">
+        <div class="hs"><b>${d.periodDone}</b><span>цілей закрито</span></div>
+        <div class="hs"><b>${d.remaining}</b><span>залишилось</span></div>
+      </div>`}
     </div>
     <div class="pad overlap">
       ${planCard(mp)}

@@ -157,7 +157,7 @@ export async function rescheduleAll() {
         schedule: { at, allowWhileIdle: true },
         extra: { route: `#/o/${o.id}` },
         smallIcon: 'ic_stat_tp',
-        iconColor: '#1F7A54',
+        iconColor: '#FFB52E',
       }));
       if (store.setting('morningRemind')) {
         // на 14 днів уперед — лише дні, де є завдання, з їх кількістю
@@ -167,11 +167,11 @@ export async function rescheduleAll() {
           const n = store.tasksFor(d).length + (i === 0 ? store.overdueTasks(d).length : 0);
           const at = new Date(`${d}T00:00:00`); at.setHours(mh, mm, 0, 0);
           if (!n || at <= new Date()) continue;
-          notifs.push({ id: 100 + i, title: 'Доброго ранку! Ранкові завдання', body: `На сьогодні ${n} ${n === 1 ? 'завдання' : n < 5 ? 'завдання' : 'завдань'}. Відкрий TradePilot і закрий їх.`, schedule: { at, allowWhileIdle: true }, extra: { route: '#/' }, smallIcon: 'ic_stat_tp', iconColor: '#1F7A54' });
+          notifs.push({ id: 100 + i, title: 'Доброго ранку! Ранкові завдання', body: `На сьогодні ${n} ${n === 1 ? 'завдання' : n < 5 ? 'завдання' : 'завдань'}. Відкрий TradePilot і закрий їх.`, schedule: { at, allowWhileIdle: true }, extra: { route: '#/' }, smallIcon: 'ic_stat_tp', iconColor: '#FFB52E' });
         }
       }
       if (store.setting('reportRemind')) {
-        notifs.push({ id: REPORT_ID, title: 'Кінець дня — звіт', body: 'Сформуй звіт за сьогодні в TradePilot', schedule: { on: { hour: rh, minute: rm }, allowWhileIdle: true, repeats: true }, extra: { route: '#/report' }, smallIcon: 'ic_stat_tp', iconColor: '#1F7A54' });
+        notifs.push({ id: REPORT_ID, title: 'Кінець дня — звіт', body: 'Сформуй звіт за сьогодні в TradePilot', schedule: { on: { hour: rh, minute: rm }, allowWhileIdle: true, repeats: true }, extra: { route: '#/report' }, smallIcon: 'ic_stat_tp', iconColor: '#FFB52E' });
       }
       if (notifs.length) await LN.schedule({ notifications: notifs });
     } catch (e) { console.warn('notif', e); }

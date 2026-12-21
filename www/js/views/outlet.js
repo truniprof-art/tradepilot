@@ -52,7 +52,7 @@ export function outletView({ params }) {
       </section>
 
       <section class="card">
-        <div class="card-h"><h2>Цілі <span class="muted">· ${esc(p.label)}</span></h2>
+        <div class="card-h"><h2>Цілі <small>· ${esc(p.label)}</small></h2>
           ${prog.done < prog.total ? `<button class="btn sm soft" data-act="all">${icon('done_all')}Все</button>` : `<span class="badge ok">${icon('check')}100%</span>`}</div>
         <div class="goals">${goalRows || '<p class="muted">Немає цілей. <a href="#/goals">Додати</a></p>'}</div>
       </section>

@@ -1,11 +1,11 @@
 // Service worker для веб/PWA-версії: усе працює офлайн (cache-first для статики)
-const CACHE = 'tradepilot-v1.3.0';
+const CACHE = 'tradepilot-v1.4.0';
 const ASSETS = [
   './', 'index.html', 'manifest.webmanifest', 'css/app.css',
   'js/app.js', 'js/store.js', 'js/db.js', 'js/util.js', 'js/ui.js', 'js/charts.js', 'js/native.js', 'js/io.js', 'js/sync.js',
   'js/views/common.js', 'js/views/home.js', 'js/views/outlets.js', 'js/views/outlet.js', 'js/views/plan.js', 'js/views/stats.js', 'js/views/more.js', 'js/views/tasks.js',
   'vendor/capacitor.js', 'vendor/xlsx.full.min.js', 'vendor/jspdf.umd.min.js', 'vendor/jspdf.plugin.autotable.min.js',
-  'fonts/DejaVuSans.ttf', 'fonts/DejaVuSans-Bold.ttf',
+  'fonts/fira-xc-cyrillic-600.woff2', 'fonts/fira-xc-cyrillic-700.woff2', 'fonts/fira-xc-latin-600.woff2', 'fonts/fira-xc-latin-700.woff2', 'fonts/DejaVuSans.ttf', 'fonts/DejaVuSans-Bold.ttf',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-maskable-512.png',
 ];
 

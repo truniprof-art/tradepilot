@@ -14,7 +14,24 @@ export function ring(p, { size = 120, stroke = 12, label = '', sub = '', color =
   </svg>`;
 }
 
-export const miniRing = (p, size = 40) => ring(p, { size, stroke: 5, label: '', color: p >= 100 ? 'var(--accent)' : p >= 50 ? 'var(--accent-2)' : p > 0 ? 'var(--warn)' : 'var(--ring-track)' });
+export const miniRing = (p, size = 40) => ring(p, { size, stroke: 5, label: '', color: p >= 100 ? 'var(--accent)' : p >= 50 ? 'var(--accent-2)' : p > 0 ? 'var(--bad)' : 'var(--ring-track)' });
+
+// Прилад головної: дуга з поділок, загоряється до p відсотків
+export function gauge(p, { sub = '' } = {}) {
+  const N = 49, cx = 160, cy = 158, v = Math.max(0, Math.min(100, p));
+  const lit = v > 0 ? Math.max(1, Math.round((v / 100) * N)) : 0;
+  let s = '';
+  for (let i = 0; i < N; i++) {
+    const a = Math.PI + (i / (N - 1)) * Math.PI;
+    const major = i % 12 === 0;
+    const r1 = major ? 118 : 124, r2 = 146;
+    const cls = i === lit - 1 ? 'tip' : i < lit ? (i < lit * 0.45 ? 'dim' : 'on') : '';
+    s += `<line class="${cls}" x1="${(cx + r1 * Math.cos(a)).toFixed(1)}" y1="${(cy + r1 * Math.sin(a)).toFixed(1)}" x2="${(cx + r2 * Math.cos(a)).toFixed(1)}" y2="${(cy + r2 * Math.sin(a)).toFixed(1)}"/>`;
+  }
+  return `<svg class="gauge" viewBox="0 0 320 172" role="img" aria-label="План: ${p}%">${s}
+    <text x="${cx}" y="134" text-anchor="middle" class="gauge-num">${p}<tspan dx="3">%</tspan></text>
+    <text x="${cx}" y="160" text-anchor="middle" class="gauge-sub">${esc(sub)}</text></svg>`;
+}
 
 // Стовпчики: items [{label, value, sub?, highlight?}]
 export function bars(items, { height = 150, max, unit = '', fmt = (v) => v } = {}) {

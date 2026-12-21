@@ -60,7 +60,7 @@ function render({ nav = false } = {}) {
   if (nav && !sameRoute) { void viewEl.offsetWidth; }
   document.querySelectorAll('.bnav a').forEach((a) => a.classList.toggle('on', a.dataset.nav === v.nav));
   document.body.classList.toggle('no-nav', !TAB_ROOTS.includes(r.path));
-  native.statusBarStyle(r.fn === home && !!viewEl.querySelector('.hero'));
+  native.statusBarStyle(true); // інтерфейс чорний, тож іконки статус-бару завжди світлі
   window.scrollTo(0, keepY);
   curKey = r.key;
   dirty = false;
