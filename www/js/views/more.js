@@ -21,6 +21,9 @@ export function moreView() {
     <div class="pad">
       ${days == null || days > 7 ? `<a class="warn-box" href="#/backup">${icon('warn')}<span>${days == null ? 'Ти ще жодного разу не зберігав бекап у файл.' : `Останній бекап у файл був ${days} ${plural(days, 'день', 'дні', 'днів')} тому.`} Збережи — це 2 натискання.</span></a>` : ''}
       <div class="mgroup">
+        <label class="mitem"><span class="mi-ic">${icon('moon')}</span><span class="mi-t"><b>Чорна тема</b><small>${store.setting('theme') === 'light' ? 'Зараз світла' : 'Вимкни, щоб повернути світлу'}</small></span><span class="switch"><input type="checkbox" id="th" ${store.setting('theme') === 'light' ? '' : 'checked'}><i></i></span></label>
+      </div>
+      <div class="mgroup">
         ${item('#/tasks', 'cal', 'Ранкові завдання', 'Календар справ на кожен день')}
         ${item('#/goals', 'target', 'Цілі', `${store.goals().length} ${plural(store.goals().length, 'ціль', 'цілі', 'цілей')} для всіх точок`)}
         ${item('#/report', 'report', 'Звіт дня', 'Копіювати, Excel, PDF')}
@@ -38,6 +41,7 @@ export function moreView() {
       <div class="foot-space"></div>
     </div>`,
     mount(el) {
+      el.querySelector('#th').onchange = (e) => { native.haptic('light'); store.setSetting('theme', e.target.checked ? 'dark' : 'light'); };
       el.querySelector('[data-act=exp]').onclick = async () => { try { await io.exportOutletsXlsx(); } catch (e) { toast('Помилка: ' + e.message, { type: 'err' }); } };
     },
   };

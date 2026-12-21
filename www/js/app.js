@@ -60,7 +60,7 @@ function render({ nav = false } = {}) {
   if (nav && !sameRoute) { void viewEl.offsetWidth; }
   document.querySelectorAll('.bnav a').forEach((a) => a.classList.toggle('on', a.dataset.nav === v.nav));
   document.body.classList.toggle('no-nav', !TAB_ROOTS.includes(r.path));
-  native.statusBarStyle(true); // інтерфейс чорний, тож іконки статус-бару завжди світлі
+  applyTheme();
   window.scrollTo(0, keepY);
   curKey = r.key;
   dirty = false;
@@ -77,6 +77,14 @@ const isTyping = () => {
   if (a.tagName === 'TEXTAREA') return true;
   return a.tagName === 'INPUT' && ['text', 'search', 'tel', 'number', 'password', 'url', 'email', ''].includes(a.type);
 };
+
+// Тема: чорна або світла. Іконки статус-бару світлі на чорному і на зеленій шапці
+function applyTheme() {
+  const light = store.setting('theme') === 'light';
+  document.documentElement.dataset.theme = light ? 'light' : 'dark';
+  document.querySelector('meta[name=theme-color]').content = light ? '#0E3B2C' : '#000000';
+  native.statusBarStyle(!light || gateOpen() || !!viewEl.querySelector('.hero'));
+}
 
 let raf = 0;
 function scheduleRender() {
@@ -111,6 +119,7 @@ function onAndroidBack(exit) {
 
 let reschedTimer;
 store.onChange((what) => {
+  if (what === 'settings' || what === 'sync') applyTheme();
   if (gateOpen() && (what === 'tasks' || what === 'sync')) renderGate();
   scheduleRender();
   if (what === 'outlets' || what === 'settings' || what === 'sync' || what === 'init' || what === 'tasks') {

@@ -31,6 +31,7 @@ let _memo = {};
 const memo = (k, fn) => (k in _memo ? _memo[k] : (_memo[k] = fn()));
 
 export const DEFAULTS = {
+  theme: 'dark', // 'dark' | 'light'
   periodType: 'month', // 'week' | 'month'
   staleDays: 14,
   remindBefore: 30, // хв до візиту
