@@ -1,5 +1,5 @@
 // Service worker для веб/PWA-версії: усе працює офлайн (cache-first для статики)
-const CACHE = 'tradepilot-v1.2.0';
+const CACHE = 'tradepilot-v1.3.0';
 const ASSETS = [
   './', 'index.html', 'manifest.webmanifest', 'css/app.css',
   'js/app.js', 'js/store.js', 'js/db.js', 'js/util.js', 'js/ui.js', 'js/charts.js', 'js/native.js', 'js/io.js', 'js/sync.js',

@@ -482,3 +482,17 @@ body.gated .toast { bottom: calc(var(--sab) + 84px); }
 .gn b { color: var(--accent); font-size: 17px; }
 
 .overlap > .plan-card:first-child, .overlap > .task-mini:first-child { margin-top: 0; }
+
+/* маршрути по днях */
+.tpl-note { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--accent); background: rgba(31,122,77,.08); border-radius: 12px; padding: 8px 12px; margin: 4px 0 8px; }
+.tpl-note .ic { width: 16px; height: 16px; flex: none; }
+.tpl-note.warn { flex-direction: column; align-items: stretch; color: #8a5a00; background: rgba(230,160,0,.12); }
+.tpl-note.warn .row-btns { display: flex; gap: 8px; flex-wrap: wrap; }
+.days-list { display: flex; flex-direction: column; }
+.day-row { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 52px; padding: 8px 2px; border: 0; border-bottom: 1px solid var(--line); background: none; font: inherit; color: inherit; text-align: left; }
+.day-row:last-child { border-bottom: 0; }
+.day-row b { flex: none; width: 104px; }
+.day-row span { flex: 1; color: var(--muted); font-size: 14px; }
+.day-row em { font-style: normal; color: var(--accent); font-weight: 600; }
+.day-row.today b { color: var(--accent); }
+.day-row .ic { width: 18px; height: 18px; opacity: .5; }

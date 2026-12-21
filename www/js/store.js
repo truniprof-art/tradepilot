@@ -461,12 +461,32 @@ export async function visitsBetween(from, to) {
 }
 
 // ---------- маршрут на день ----------
+// Шаблони маршрутів по днях тижня (1=Пн … 5=Пт). Якщо на дату маршрут ще не правили,
+// береться шаблон її дня тижня; щойно маршрут змінено — він зберігається саме на цю дату.
+export const WEEKDAYS = ['Неділя', 'Понеділок', 'Вівторок', 'Середа', 'Четвер', 'Пʼятниця', 'Субота'];
+export const WEEKDAYS_SHORT = ['Нд', 'Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб'];
+export const weekdayOf = (date) => new Date(date + 'T12:00:00').getDay();
+const alive = (ids) => (ids || []).filter((id) => S.outlets.get(id) && !S.outlets.get(id).deleted);
+export function routeTemplates() { return setting('routeTemplates') || {}; }
+export function routeTemplate(wd) { return alive(routeTemplates()[wd]); }
+export async function setRouteTemplate(wd, ids) {
+  const t = { ...routeTemplates(), [wd]: [...new Set(ids)] };
+  await setSetting('routeTemplates', t);
+}
+export function routeIsCustom(date = today()) {
+  const r = setting('route');
+  return !!(r && r.date === date);
+}
 export function route(date = today()) {
   const r = setting('route');
-  return r && r.date === date ? r.ids.filter((id) => S.outlets.get(id) && !S.outlets.get(id).deleted) : [];
+  if (r && r.date === date) return alive(r.ids);
+  return routeTemplate(weekdayOf(date));
 }
 export async function setRoute(ids, date = today()) {
   await setSetting('route', { date, ids: [...new Set(ids)] });
+}
+export async function resetRouteToTemplate(date = today()) {
+  await setSetting('route', null);
 }
 export async function toggleRoute(id) {
   const r = route();
